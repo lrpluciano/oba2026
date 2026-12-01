@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Sala OBA — Consulta de Resultados</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0a0d14; --panel:#12161f; --panel2:#0d1119; --border:#242c40;
+    --text:#e8ebf3; --muted:#96a0b5; --accent:#e8b93d; --accent-soft:rgba(232,185,61,.14);
+    --ouro:#f5c542; --prata:#c3cad8; --bronze:#d09a5e; --azul:#6ea8fe; --radius:12px;
+  }
+  html{color-scheme:dark;scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(1100px 480px at 75% -10%, rgba(232,185,61,.08), transparent 60%),
+      radial-gradient(900px 420px at 5% 0%, rgba(110,168,254,.07), transparent 60%),
+      var(--bg);
+    color:var(--text); min-height:100vh;
+  }
+  body::before{ /* estrelas sutis */
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.45; z-index:0;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, #ffffffaa, transparent),
+      radial-gradient(1px 1px at 32% 68%, #ffffff66, transparent),
+      radial-gradient(1.5px 1.5px at 55% 12%, #ffffff99, transparent),
+      radial-gradient(1px 1px at 72% 42%, #ffffff55, transparent),
+      radial-gradient(1px 1px at 88% 78%, #ffffff88, transparent),
+      radial-gradient(1.5px 1.5px at 45% 90%, #ffffff44, transparent),
+      radial-gradient(1px 1px at 8% 85%, #ffffff77, transparent),
+      radial-gradient(1px 1px at 95% 10%, #ffffff99, transparent);
+  }
+  .container{max-width:1200px;margin:0 auto;padding:1.6rem 1.2rem 3rem;position:relative;z-index:1}
+
+  /* ===== Cabeçalho ===== */
+  .topo{display:flex;gap:1rem;align-items:center;margin-bottom:1.4rem}
+  .logo{
+    width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;
+    background:linear-gradient(145deg,#1b2233,#11151f);border:1px solid var(--border);
+    box-shadow:0 6px 22px rgba(0,0,0,.4);
+  }
+  .topo h1{font-size:1.45rem;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+  .tag{font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
+    background:var(--accent-soft);border:1px solid rgba(232,185,61,.35);padding:.22rem .55rem;border-radius:999px}
+  .sub{color:var(--muted);font-size:.9rem;margin-top:.25rem}
+
+  /* ===== Estatísticas ===== */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin-bottom:1.1rem}
+  .card{background:linear-gradient(160deg,var(--panel),#0f131c);border:1px solid var(--border);border-radius:var(--radius)}
+  .stat{padding:.9rem 1.1rem}
+  .stat-label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:.35rem}
+  .stat strong{font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .stat .ouro-txt{color:var(--ouro)}
+
+  /* ===== Filtros ===== */
+  .filtros{padding:1.1rem;display:grid;grid-template-columns:repeat(6,1fr);gap:.9rem;align-items:end;margin-bottom:1.1rem}
+  .f-nome{grid-column:span 2}
+  .field label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:.4rem}
+  input,select{
+    width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:.58rem .75rem;border-radius:9px;font-size:.88rem;outline:none;transition:border-color .15s, box-shadow .15s;
+  }
+  input::placeholder{color:#5c6579}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  select{cursor:pointer}
+  .btn{
+    border:none;border-radius:9px;padding:.6rem 1rem;font-size:.85rem;font-weight:600;cursor:pointer;
+    transition:transform .1s, filter .15s;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{color:var(--text);border-color:var(--accent)}
+  .btn-accent{background:var(--accent);color:#221a05}
+  .btn-accent:hover{filter:brightness(1.08)}
+
+  /* ===== Resultados ===== */
+  .results-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.7rem}
+  .contador{color:var(--muted);font-size:.85rem}
+  .contador b{color:var(--text)}
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel)}
+  table{width:100%;border-collapse:collapse;min-width:760px}
+  thead th{
+    background:var(--panel2);text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;
+    color:var(--muted);padding:.75rem .9rem;cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--border);
+  }
+  thead th:hover{color:var(--accent)}
+  thead th.ativo{color:var(--accent)}
+  .seta{font-size:.65rem;margin-left:.3rem}
+  tbody td{padding:.6rem .9rem;font-size:.87rem;border-top:1px solid #1c2333;white-space:nowrap}
+  tbody tr:hover{background:rgba(110,168,254,.05)}
+  .chip-turma{
+    font-size:.74rem;font-weight:600;color:var(--azul);background:rgba(110,168,254,.1);
+    border:1px solid rgba(110,168,254,.28);padding:.18rem .55rem;border-radius:999px;font-variant-numeric:tabular-nums;
+  }
+  .badge{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .65rem;border-radius:999px;font-size:.76rem;font-weight:600}
+  .badge.ouro{background:rgba(245,197,66,.13);color:var(--ouro);border:1px solid rgba(245,197,66,.4)}
+  .badge.prata{background:rgba(195,202,216,.1);color:var(--prata);border:1px solid rgba(195,202,216,.32)}
+  .badge.bronze{background:rgba(208,154,94,.12);color:var(--bronze);border:1px solid rgba(208,154,94,.38)}
+  .sem-medalha{color:#4f586c}
+  .nota{font-weight:700;font-variant-numeric:tabular-nums}
+  .nota-top{color:var(--ouro)}
+  mark{background:var(--accent-soft);color:var(--accent);border-radius:3px;padding:0 1px}
+  .vazio td{text-align:center;color:var(--muted);padding:2.2rem .9rem;font-size:.9rem}
+
+  /* ===== Paginação ===== */
+  .paginacao{display:flex;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap;margin-top:1.1rem}
+  .pg-btn{
+    min-width:34px;height:34px;padding:0 .5rem;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel);color:var(--muted);font-size:.82rem;cursor:pointer;transition:.15s;
+  }
+  .pg-btn:hover:not(:disabled){color:var(--text);border-color:var(--accent)}
+  .pg-btn.ativa{background:var(--accent);border-color:var(--accent);color:#221a05;font-weight:700}
+  .pg-btn:disabled{opacity:.35;cursor:default}
+  .pg-ret{color:var(--muted);padding:0 .3rem}
+  footer{margin-top:2rem;text-align:center;color:#5c6579;font-size:.78rem}
+  footer a{color:var(--muted)}
+
+  @media(max-width:960px){
+    .filtros{grid-template-columns:repeat(2,1fr)}
+    .f-nome{grid-column:span 2}
+  }
+  @media(max-width:520px){
+    .filtros{grid-template-columns:1fr}
+    .f-nome{grid-column:span 1}
+    .topo{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="topo">
+    <div class="logo">🔭</div>
+    <div>
+      <h1>Sala OBA <span class="tag">Consulta de Resultados</span></h1>
+      <p class="sub">Pesquise o desempenho dos alunos por nome, turma, medalha, série, nível e nota final. A busca por nome ignora acentos.</p>
+    </div>
+  </header>
+
+  <!-- Estatísticas -->
+  <section class="stats" aria-label="Resumo do filtro atual">
+    <div class="card stat"><span class="stat-label">Alunos no filtro</span><strong id="st-alunos">0</strong></div>
+    <div class="card stat"><span class="stat-label">Medalhas</span><strong id="st-medalhas">0</strong></div>
+    <div class="card stat"><span class="stat-label">Medalhas de ouro</span><strong id="st-ouro" class="ouro-txt">0</strong></div>
+    <div class="card stat"><span class="stat-label">Média das notas</span><strong id="st-media">—</strong></div>
+  </section>
+
+  <!-- Filtros -->
+  <section class="card filtros" aria-label="Filtros de pesquisa">
+    <div class="field f-nome">
+      <label for="f-nome">Nome</label>
+      <input id="f-nome" type="search" placeholder="Digite o nome do aluno…" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="f-turma">Turma</label>
+      <select id="f-turma"><option value="">Todas</option></select>
+    </div>
+    <div class="field">
+      <label for="f-medalha">Medalha</label>
+      <select id="f-medalha">
+        <option value="">Todas</option>
+        <option value="Ouro">🥇 Ouro</option>
+        <option value="Prata">🥈 Prata</option>
+        <option value="Bronze">🥉 Bronze</option>
+        <option value="none">Sem premiação</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-serie">Série</label>
+      <select id="f-serie"><option value="">Todas</option></select>
+    </div>
+    <div class="field">
+      <label for="f-nivel">Nível</label>
+      <select id="f-nivel"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="f-min">Nota mínima</label>
+      <input id="f-min" type="number" min="0" max="10" step="0.1" placeholder="ex.: 8">
+    </div>
+    <div class="field">
+      <label for="f-max">Nota máxima</label>
+      <input id="f-max" type="number" min="0" max="10" step="0.1" placeholder="ex.: 10">
+    </div>
+    <div class="field" style="grid-column:span 2">
+      <label>&nbsp;</label>
+      <div style="display:flex;gap:.6rem">
+        <button class="btn btn-ghost" id="btn-limpar" style="flex:1">✕ Limpar filtros</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Resultados -->
+  <section aria-label="Resultados">
+    <div class="results-bar">
+      <span class="contador" id="contador"></span>
+      <button class="btn btn-accent" id="btn-csv">⬇ Exportar CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="turma">Turma<span class="seta"></span></th>
+            <th data-key="nome">Aluno(a)<span class="seta"></span></th>
+            <th data-key="medalha">Medalha<span class="seta"></span></th>
+            <th data-key="serie">Série<span class="seta"></span></th>
+            <th data-key="nivel">Nível<span class="seta"></span></th>
+            <th data-key="nota">Nota Final<span class="seta"></span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <nav class="paginacao" id="paginacao" aria-label="Paginação"></nav>
+  </section>
+
+  <footer id="rodape"></footer>
+</div>
+
+<script>
+/* ================= BASE DE DADOS (Base sala oba.xlsx) ================= */
+const RAW =
+`F-5CB1|Bernardo Cigarro Lopes Gama|Ouro|5|2|10
+F-5CB2|Enzo Gabriel Cucatti Bassani|Ouro|5|2|10
+F-5CB3|Leonardo Bruscato Vaz de Lima Nunes|Ouro|5|2|10
+F-5CB1|Lucca Bonança Lopes|Ouro|5|2|10
+F-5CB1|Luísa de Oliveira Nadal Viscardi|Ouro|5|2|10
+F-5CB3|Murilo Alves Villalva|Ouro|5|2|10
+F-5CB3|Caio Beghini Coradi|Prata|5|2|9.6
+F-5CB1|Eduardo Martins Schwan Vianna|Prata|5|2|9.6
+F-5CB4|Felipe Rodrigues Nicoliello Leite|Prata|5|2|9.6
+F-5CB3|Leonardo Pieretti de Almeida|Prata|5|2|9.6
+F-5CB2|Théo Eberlin Belizario|Prata|5|2|9.6
+F-5CB5|Vitor Campos Trabulsi|Prata|5|2|9.6
+F-5CB1|Gabriel Minsoni Xambre Henrique|Prata|5|2|9.4
+F-5CB4|Joaquim Trivelato Menderico|Prata|5|2|9.4
+F-5CB1|Jorge Abrantes Marques|Prata|5|2|9.4
+F-5CB5|Maitê Baccarelli Mauro|Prata|5|2|9.4
+F-5CB3|Melanie Krebs|Prata|5|2|9.4
+F-5CB1|Gabriel Barbosa Gracitelli|Prata|5|2|9.2
+F-5CI1|Nicole Weyel Mader|Prata|5|2|9.2
+F-5CI1|Daniel Lutz Kühnel|Bronze|5|2|9
+F-5CB4|João Marcelo Granzo Siqueira Pereira|Bronze|5|2|9
+F-5CB2|Julia Gaboardi Mezzarana|Bronze|5|2|9
+F-5CI1|Lucca Teles Sclearuc|Bronze|5|2|9
+F-5CB4|Beatriz Zold Pelloso||5|2|8.8
+F-5CB4|Catarina Mendonça Caram||5|2|8.8
+F-5CB4|Lara Berlatto de Castro||5|2|8.8
+F-5CB1|Bárbara Cruz Ziglio||5|2|8.6
+F-5CB5|Benício Sene Rosa||5|2|8.6
+F-5CB3|Bernardo Kamrowski Martins||5|2|8.6
+F-5CB4|Caio Barreto Boggiani||5|2|8.6
+F-5CB5|Daniela Teixeira Sgobin||5|2|8.6
+F-5CB3|Helena Bazan Arruda||5|2|8.6
+F-5CB4|Helena Romanelli Zelenika||5|2|8.6
+F-5CB3|Heloisa Miguel Chagas||5|2|8.6
+F-5CB3|Leonardo Cremasco Gushiken||5|2|8.6
+F-5CB2|Lucca Baccarelli Mauro||5|2|8.6
+F-5CB1|Luiza Merendi Lopes Cavalette||5|2|8.6
+F-5CB4|Maria Sotto Maior Rodrigues Mesquita||5|2|8.6
+F-5CB3|Miguel Spessatto Herbstrith||5|2|8.6
+F-5CB2|Nicolas Lima Pereira||5|2|8.6
+F-5CI1|Sofia Marie Pimentel Endler||5|2|8.6
+F-5CB1|Stella Tessler Campiteli||5|2|8.6
+F-5CB5|Alexandre Cunha Zacharias||5|2|8.4
+F-5CB2|Felipe Castro Magna||5|2|8.4
+F-5CB4|Guilherme Lucas Salmaso||5|2|8.4
+F-5CB5|Isis Santos Cardoso Zobl||5|2|8.4
+F-5CB5|Leonardo Fernandez Zanchetta||5|2|8.4
+F-5CB4|Raphael Perez de Novaes Vieira||5|2|8.4
+F-5CI1|Sofia Gandara Sacho||5|2|8.4
+F-5CB2|Vitor Marcondes de Abreu||5|2|8.4
+F-5CB4|Cecília Nunhofer Uberti||5|2|8.2
+F-5CI1|Clarissa Gavião Mariotti||5|2|8.2
+F-5CB1|Isabela da Silva Siqueira||5|2|8.2
+F-5CB5|Julia Castro Magna||5|2|8.2
+F-5CB1|Monique Toledo Rossi||5|2|8.2
+F-5CB5|Olívia Sickler Viel||5|2|8.2
+F-5CB2|Benício Cavalier Beltrame||5|2|8
+F-5CB5|Benjamin Chaddad Fonseca||5|2|8
+F-5CB3|Luis Felipe Barbosa de Oliveira||5|2|8
+F-5CI1|Manuela Bertolazzi Granato||5|2|8
+F-5CB3|Maria Eduarda Bianchi Toni||5|2|8
+F-5CB4|Maria Fernanda Silva Abreu Lopes Gonçales||5|2|8
+F-5CB3|Matheus Cazarim Bartoli||5|2|8
+F-5CI1|Nicholas Patrick Dreisewerd dos Anjos||5|2|8
+F-5CB2|Vinícius Bellandi Molina||5|2|8
+F-5CI1|Catarina Campos Evers||5|2|7.8
+F-5CB3|Lis Martinez Tonon||5|2|7.8
+F-5CI1|Annie Kissling Brunello||5|2|7.6
+F-5CI1|Cloe Soares Okubo||5|2|7.6
+F-5CB5|Enrico Orlandi Herrerias||5|2|7.6
+F-5CB1|Francisco Dias Magdalena||5|2|7.6
+F-5CB2|Laura Senise Martins Silva||5|2|7.6
+F-5CB1|Murilo Figueroa Pralon||5|2|7.6
+F-5CB5|Theo Joaquim Panobianco Silva||5|2|7.6
+F-5CB5|Luísa Oliveira||5|2|7.4
+F-5CB3|Matheus Monteiro Vilar||5|2|7.4
+F-5CB3|Olivia Terreri Silva||5|2|7.4
+F-5CB4|Pedro Birocchi Rodrigues||5|2|7.4
+F-5CI1|Vivian Aron Ramos Silveira||5|2|7.4
+F-5CB3|Davi Cezar Almeida||5|2|7.2
+F-5CB4|Davi Negrão Silva||5|2|7.2
+F-5CB4|Enzo Lima Lazaretti||5|2|7.2
+F-5CB3|Larissa Lopes Fório||5|2|7.2
+F-5CB2|Vinícius Moraes Gavinhos da Silva||5|2|7.2
+F-5CI1|Bernardo Kolbe||5|2|7
+F-5CB4|Bernardo Okabayashi Ramos||5|2|7
+F-5CB1|Davi Bellotti Bogéa||5|2|7
+F-5CB5|Gabriel Rodrigues Muranaka||5|2|7
+F-5CB3|João Pedro Junqueira Lopes Zambrone||5|2|7
+F-5CB5|João Pedro Tavares Brasileiro de Lima||5|2|7
+F-5CB2|Julia Falsarella Roberto||5|2|7
+F-5CI1|Matheus Rafael Boldo||5|2|7
+F-5CB3|Branca Rodrigues Geraldo||5|2|6.8
+F-5CB2|Helena Caspon Kolanian||5|2|6.8
+F-5CB1|Isabela Nadalin Fabri||5|2|6.8
+F-5CB4|Júlia Simionato Martinez||5|2|6.8
+F-5CB3|Lucca Abagge Gomes Fittipaldi||5|2|6.8
+F-5CB2|Rafaela Barreiros de Queiroz||5|2|6.8
+F-5CI1|Sara Cunha da Silva||5|2|6.8
+F-5CB4|André Capovilla Capelato||5|2|6.6
+F-5CB5|Clara Andrade Rezende Silveira||5|2|6.6
+F-5CI1|Marie Fernandes da Costa||5|2|6.6
+F-5CB2|Rafael Ferreira Espinela||5|2|6.6
+F-5CB2|Valentina Lopes Moura||5|2|6.6
+F-5CB4|João Octavio da Silva Nogueira||5|2|6.4
+F-5CB3|João Pedro Grieco Alberto||5|2|6.4
+F-5CB4|João Pedro Senise Teixeira||5|2|6.4
+F-5CB1|Larissa Lopez Ibe Rodriguez||5|2|6.4
+F-5CB5|Lorenzo Tezoto Rizzo||5|2|6.4
+F-5CB2|Nicolas Veen||5|2|6.4
+F-5CB1|Rafaella Moreira Cavalette||5|2|6.4
+F-5CI1|Valentina Tiozzi de Domenico Caparica Aparicio||5|2|6.4
+F-5CB2|Clara Porto Pinheiro||5|2|6.2
+F-5CB3|Filippo Abdal Falsarella||5|2|6.2
+F-5CB5|Gabriella Buchalla Ferreira de Carvalho||5|2|6.2
+F-5CB4|Guilherme Giorno Perlino||5|2|6.2
+F-5CI1|João Pedro Kensy Cuzzi||5|2|6.2
+F-5CB5|Luís Guilherme Weippert Monteiro||5|2|6.2
+F-5CB1|Miguel Franco Nunes||5|2|6.2
+F-5CI1|Emilia Harteneck||5|2|6
+F-5CB1|Giulia Maria Capellato Leite||5|2|6
+F-5CB3|Luigi Fray Cappabianco||5|2|5.8
+F-5CI1|Bárbara Schinda Fernandes de Sousa||5|2|5.6
+F-5CB5|Leo Lemoigne Manzanares||5|2|5.6
+F-5CB5|Anthony Rocco de Camargo||5|2|5.4
+F-5CB2|Antonella Canavassi||5|2|5.4
+F-5CB4|Giovana Chinchio Velloso||5|2|5.4
+F-5CB5|Pietro Casagrande Delben||5|2|5.4
+F-5CB3|Catarina Chiconi Marques Ramos||5|2|5.2
+F-5CB3|Januário Perrone de Pardo Mêo||5|2|5.2
+F-5CB1|Thiago Darzé Minatel||5|2|5.2
+F-5CB2|Ana Vitória Zechin Cunha||5|2|5
+F-5CB4|Antonella Leardini Franciscon||5|2|5
+F-5CB5|Barbara Bielefeld Incerti||5|2|5
+F-5CB2|Carolina Mumme Pesciotto||5|2|5
+F-5CB4|Henri Kohlmann Costa||5|2|5
+F-5CB2|Letícia Basilio Ferrari||5|2|5
+F-5CB5|Olivia de Almeida Junqueira Farah||5|2|5
+F-5CB3|Adrielly Vitória da Silva||5|2|4.8
+F-5CB5|Beatriz Brogliatto Berto||5|2|4.8
+F-5CB1|Maria Julia Alvarinho Blumer||5|2|4.8
+F-5CB5|Felipe Simionato Martinez||5|2|4.6
+F-5CB1|Heloisa Arimura Gonçalves||5|2|4.6
+F-5CB4|Isadora Cardoso de Castro Pereira||5|2|4.6
+F-5CI1|João Bernardo Fernandes Aleixo||5|2|4.6
+F-5CB5|Leonardo Araújo Resende||5|2|4.6
+F-5CB5|Natan Gabriel de Souza||5|2|4.4
+F-5CI1|Aurora Rigoleto||5|2|4.2
+F-5CB1|Arthur Barbosa Souza Pinto||5|2|3.8
+F-5CB2|Elena Pellegrinelli||5|2|3.8
+F-5CB3|Stella Rocha||5|2|3.8
+F-5CB2|Maria Fernanda Barbosa Campos||5|2|3.2
+F-5CB3|João Vitor Araujo de Oliveira||5|2|2.8
+F-5CB1|Gabriel Dalpin Cancela||5|2|2.6
+F-5CB1|Felipe Tilkian Neves||5|2|2.4
+F-5CB4|Pietra Gontijo Buchalla Ferreira||5|2|2.4
+F-5CB4|Sophie Coutinho Quartarolli||5|2|2.4
+F-5CB2|Theo Domingues Ferragut||5|2|2.4
+F-5CB3|Gabriel Crivellaro Pavan||5|2|2.2
+F-7CB2|Bernardo Basilio Ferrari|Ouro|7|3|10
+F-8CB5|Alice Santos Bernini Kapins|Ouro|8|3|10
+F-8CB2|Arthur Gomes Vicente|Ouro|8|3|10
+F-8CB2|Julia Manzoni Salgado|Ouro|8|3|10
+F-8CB4|Pedro Bibancos|Ouro|8|3|10
+F-8CB3|Sofia Ribeiro Scalabrin|Ouro|8|3|10
+F-9CI2|Antônio Cruz Ziglio|Ouro|9|3|10
+F-9CI1|Theo Ortiz|Ouro|9|3|10
+F-7CB3|Arthur Pierotti Arantes|Prata|7|3|9.6
+F-7CB2|Beatriz Badra Fernandes Rosa Pontes|Prata|7|3|9.6
+F-8CB3|Eduardo Dutra Cáceres|Prata|8|3|9.6
+F-8CB1|Giovanna Malisano Maciel|Prata|8|3|9.6
+F-9CB3|Enrico Nassr Fornasari|Prata|9|3|9.6
+F-9CB1|Henrique Gimael de Oliveira|Prata|9|3|9.6
+F-9CB3|Lívia Rodrigues Nicoliello Leite|Prata|9|3|9.6
+F-7CB3|Clara Lira Vieira|Prata|7|3|9.4
+F-8CB2|Sofia Zold Pelloso|Prata|8|3|9.2
+F-9CB1|Alice Betitto Menuzzo|Prata|9|3|9.2
+F-6CB1|Fernando Aiello de Carvalho|Bronze|6|3|9
+F-7CB1|Antonio Augelli Lucas|Bronze|7|3|9
+F-7CB5|Enzo Olivo Schiavinato|Bronze|7|3|9
+F-7CB2|Laura Tavares Brasileiro de Lima|Bronze|7|3|9
+F-8CB4|André Lima Nascimento|Bronze|8|3|9
+F-8CB2|Bruno Cortellazzi Lavagnoli|Bronze|8|3|9
+F-9CB4|André Cunha Lima|Bronze|9|3|9
+F-9CI1|Filippo Luebke Peviani|Bronze|9|3|9
+F-9CB3|Lorenzo Meirelles Jeuken Di Domizio|Bronze|9|3|9
+F-9CI1|Sara Brandão Ranalli|Bronze|9|3|9
+F-8CB2|Heitor Pansani Hellmeister||8|3|8.8
+F-6CB3|Pedro Mancin Alves||6|3|8.6
+F-6CB3|Théo Antunes Galvão||6|3|8.6
+F-7CB1|Ana Lívia Ashikaga||7|3|8.6
+F-7CB1|Laura Gimael de Oliveira||7|3|8.6
+F-7CB2|Pedro Henrique Ambrósio Uhl||7|3|8.6
+F-7CB4|Pedro Henrique Moreira de Campos||7|3|8.6
+F-7CB2|Sofia Falsarella Roberto||7|3|8.6
+F-8CI1|Helena Bottura Rosa||8|3|8.6
+F-8CB4|Henrique Gattera||8|3|8.6
+F-8CB1|Luiz Fernando Andrade Coelho||8|3|8.6
+F-9CB3|Antonella Mantovani Pellicano||9|3|8.6
+F-9CB4|Antônio Bertuolo Barron Guerra Vicente||9|3|8.6
+F-9CB3|Caio Gianetti Mourão||9|3|8.6
+F-9CB4|Carolina Galdiano da Gama||9|3|8.6
+F-9CB4|Felipe Ferreira Espinela||9|3|8.6
+F-9CB4|Henrique Bassetto Octaviano Diniz Junqueira||9|3|8.6
+F-9CB4|Isabela Borba de Souza Sant'anna||9|3|8.6
+F-9CI1|Isadora Bertolini Trazzi||9|3|8.6
+F-9CB3|Julia Silva Bastos||9|3|8.6
+F-9CB1|Maria Fernanda Escobar Ferreira||9|3|8.6
+F-9CB2|Marina Chagas Tilkian||9|3|8.6
+F-9CI1|Maya Haga Oliveira||9|3|8.6
+F-9CB1|Olavo Lauradio Regorão||9|3|8.6
+F-9CB1|Rafael Fernandez Zanchetta||9|3|8.6
+F-6CB4|José Pedro Gazel de Tella||6|3|8.4
+F-6CB5|Marina Rodrigues Breda Buranello||6|3|8.4
+F-7CB4|Heitor Godoy Vilas Boas||7|3|8.4
+F-7CB1|Helena Silveira Lima||7|3|8.4
+F-7CB4|Henrique Mattiello Trassi Ferreira||7|3|8.4
+F-7CB2|Marina Cabrini Alves Garcia||7|3|8.4
+F-8CI1|Felipe Zanellatto Ferreira||8|3|8.4
+F-9CI1|Laura Trevisani de Queiroz Telles||9|3|8.4
+F-7CB3|João Paulo Geovanini de Oliveira||7|3|8.2
+F-7CB5|Théo de Santis Martins||7|3|8.2
+F-8CB5|Daniel Minutti de Oliveira Filho||8|3|8.2
+F-8CB1|Isadora Dias Magdalena||8|3|8.2
+F-8CB4|Lucas Previato Martinelli de Souza||8|3|8.2
+F-9CB2|Ana Luísa Ashikaga||9|3|8.2
+F-9CB2|Beatriz Rangel do Carmo Ogando||9|3|8.2
+F-9CB1|Júlia Paladino Sato||9|3|8.2
+F-9CB2|Manuela de Freitas Caldana||9|3|8.2
+F-9CB3|Pedro Máximo Bottcher||9|3|8.2
+F-9CB4|Theo Beltrame||9|3|8.2
+F-6CB4|Maria Luísa Squizzato Masson||6|3|8
+F-6CB3|Pedro Pletsch Assunção||6|3|8
+F-6CB3|Rocco Pieroni Verissimo||6|3|8
+F-7CB1|João Elias de Carvalho Santos||7|3|8
+F-7CB2|Júlia de Sotti Rocha||7|3|8
+F-7CB5|Lorenzo Martinez Moschini||7|3|8
+F-8CB3|Isadora Gouveia Cunha||8|3|8
+F-8CB3|João Pedro Campos da Silva Santos||8|3|8
+F-8CB4|Lorenzo Outeiro Tunisi||8|3|8
+F-8CI1|Sophia Seixas Heiliger||8|3|8
+F-9CB4|Antonio Capurso Rizzo||9|3|8
+F-9CI1|Bruno Cunha da Silva||9|3|8
+F-9CB1|Felipe Cortellazzi Lavagnoli||9|3|8
+F-9CB2|Fernanda Baladi Raposo||9|3|8
+F-9CB1|Joaquim Canguçu Cappucci||9|3|8
+F-9CB2|Kenzo Kamizono Grieco||9|3|8
+F-9CB1|Leonardo Bonfá Steinberg||9|3|8
+F-9CB4|Loren Binello Desmaret||9|3|8
+F-9CB1|Mathias Basilio Sousa||9|3|8
+F-6CB1|Enri Virginelli D'ascenzo||6|3|7.8
+F-7CB5|Francisco Carrara Malerba||7|3|7.8
+F-7CB5|Manuela Fernandes Girote||7|3|7.8
+F-7CB2|Rafael Roversi de Oliveira Bueno Brandão||7|3|7.8
+F-8CB4|Lara Pagnan Spiandorelo||8|3|7.8
+F-8CB4|Matteo Pasqualini Wagner||8|3|7.8
+F-9CB2|Carolina Incao Joventino||9|3|7.8
+F-9CB4|Valentina Ferreira Stoiahov||9|3|7.8
+F-9CB3|Vitor Pignotti Silva||9|3|7.8
+F-6CB3|Lucca Pavan||6|3|7.6
+F-6CB6|Manuela Poiatti Lomonaco||6|3|7.6
+F-6CB3|Romeo Rigacci Abdalla||6|3|7.6
+F-6CB6|Sara Holme Oliveira||6|3|7.6
+F-7CB3|Cecília Rennó Franceschini||7|3|7.6
+F-7CB2|Felipe Eidam Protzen||7|3|7.6
+F-7CB2|Luiza Vanin Avanci||7|3|7.6
+F-7CB1|Maite Binello Desmaret||7|3|7.6
+F-7CB4|Manuela Marques Simões Cruz Garcia||7|3|7.6
+F-7CB4|Marina Brolacci Lamana||7|3|7.6
+F-7CB4|Matheus Pompim Vizelli||7|3|7.6
+F-7CB1|Pedro de Oliveira Lacerda||7|3|7.6
+F-7CB4|Sophia Novaretti Lopes||7|3|7.6
+F-8CI1|Ana Laura Gatti Vilela de Souza||8|3|7.6
+F-8CB2|Antenor Junqueira Vicentini de Queiroz||8|3|7.6
+F-8CI2|Davi Cordeiro Toyama Benzecry||8|3|7.6
+F-8CB5|Davi Galbiatti de Oliveira E Silva||8|3|7.6
+F-8CB4|Lavínia Abraços Tobar||8|3|7.6
+F-8CI1|Rafael Furlan Miguel Schmidt||8|3|7.6
+F-8CB4|Thomas Beltrame||8|3|7.6
+F-9CB1|Catarina Pugliesi Mayr||9|3|7.6
+F-9CB4|Estela Nakagawa Ribeiro||9|3|7.6
+F-9CB4|Helena Barbosa Dias||9|3|7.6
+F-9CB2|Henrique de Oliveira Taboada||9|3|7.6
+F-9CB2|Isabela Krukoski de Mattos||9|3|7.6
+F-9CB4|Isadora Girotto Ricci||9|3|7.6
+F-9CB1|João Renato Pires Arantes||9|3|7.6
+F-9CB4|Lucca Galvão Teixeira||9|3|7.6
+F-9CB3|Maia Gouveia Ting||9|3|7.6
+F-9CI1|Victor Schrott||9|3|7.6
+F-6CB2|Kenzo Ota Fuzii||6|3|7.4
+F-6CB1|Lis Andrade Rezende Silveira||6|3|7.4
+F-6CB3|Lucas Fernando Perina Martins||6|3|7.4
+F-6CB6|Santiago Rodrigues Breda Buranello||6|3|7.4
+F-7CB2|Caio Evangelista Ribeiro||7|3|7.4
+F-7CB3|Isadora Benvenu Pereira||7|3|7.4
+F-7CB1|Julia Penteado Franciscon||7|3|7.4
+F-8CB2|Alycia Trindade Lomeu||8|3|7.4
+F-8CI1|Beatriz Seixas Heiliger||8|3|7.4
+F-8CB3|Felipe Lelli Alvares||8|3|7.4
+F-8CB5|Maria Luísa Tilkian Neves||8|3|7.4
+F-9CB3|Guilherme Betoni Montfort||9|3|7.4
+F-9CB1|Helena Crocomo Constantino||9|3|7.4
+F-9CB2|Lucas Kim Furuta Navarro||9|3|7.4
+F-6CB3|Filippo Levy Del Drago||6|3|7.2
+F-6CB3|Júlia Akemi Rosa Kumakawa||6|3|7.2
+F-6CB1|Maria Luiza Mattieli Amstalden||6|3|7.2
+F-6CB2|Miguel Marcato||6|3|7.2
+F-6CB3|Rafaela Gouveia Nogueira||6|3|7.2
+F-7CB5|Chloe Paixão Lins Barroso||7|3|7.2
+F-7CB5|Isabela Pagan Coelho||7|3|7.2
+F-7CB3|Julia Barbosa de Oliveira||7|3|7.2
+F-7CB1|Leonardo Pedretti Zambelli||7|3|7.2
+F-8CB1|Isabela Porto Pinheiro||8|3|7.2
+F-8CB4|Letícia Bechara Correa||8|3|7.2
+F-8CB2|Maria Fernanda Quitzan Braga||8|3|7.2
+F-9CB3|Isadora Sanches de Oliveira||9|3|7.2
+F-9CB4|Lavínia de Gasperi Pozzi||9|3|7.2
+F-9CB2|Leonardo Piera Rodrigues||9|3|7.2
+F-9CB2|Lucas Montemor Moretzsohn||9|3|7.2
+F-9CI1|Sofia Dragosavac Farbiarz||9|3|7.2
+F-7CB4|Frederico de Jesus Theoto Navarro||7|3|7
+F-7CI1|Ian Ortiz||7|3|7
+F-7CB1|José Antonio Moreira de Campos||7|3|7
+F-7CB4|Marina Silvestre Vieira||7|3|7
+F-7CB3|Rafael Juncá Bernardo Ambra||7|3|7
+F-7CB3|Rafaella Bragante Borges||7|3|7
+F-7CB2|Túlio Migliorini Martins||7|3|7
+F-8CB2|Beatriz de Campos Tolentino Freire Sarkis||8|3|7
+F-8CB4|Giovanna Tilkian Dechichi||8|3|7
+F-8CB4|Maria Fernanda Veloso Avila de Souza||8|3|7
+F-8CB3|Miguel Biondo Lario||8|3|7
+F-8CB5|Vitor Nogueira Lucas Lo Ré||8|3|7
+F-9CB2|Beatriz Basilio Carvalho||9|3|7
+F-9CB1|Beatriz Penteado Vettorazzo||9|3|7
+F-9CB2|Gabrielle de Matos Ferreira||9|3|7
+F-9CB2|Marie Piton Duquesnoy||9|3|7
+F-9CB2|Pedro Henrique Alves Fernandez||9|3|7
+F-6CB6|Lucas Galdiano da Gama||6|3|6.8
+F-6CB6|Pedro Prado Mattos||6|3|6.8
+F-7CB2|Miguel Brandão Moreira||7|3|6.8
+F-8CB1|Estela Rodrigues de Oliveira||8|3|6.8
+F-8CB2|Lorenzo Miranda Ferreira Fernandes||8|3|6.8
+F-8CB2|Lucas Miranda Ortiz||8|3|6.8
+F-8CI1|Marina Ariane Jorge||8|3|6.8
+F-8CB5|Théo Sommer Mazon||8|3|6.8
+F-6CB4|Igor Rosa Hermida||6|3|6.6
+F-6CB6|Leonardo Dornella Zavattaro Bastos||6|3|6.6
+F-6CB4|Lucas Gatti Vilela de Souza||6|3|6.6
+F-7CB2|Camila Bernardi Ferraresi||7|3|6.6
+F-7CB1|Francisco Bazán Arruda||7|3|6.6
+F-7CB5|Gabriella Campo Dall'orto da Rocha Leite do Amaral||7|3|6.6
+F-7CB4|Helena Brandão Amancio||7|3|6.6
+F-7CB4|Heloísa Fogaça Beck||7|3|6.6
+F-7CB1|João Rossi Vega||7|3|6.6
+F-7CB2|Laura Marcondes de Abreu||7|3|6.6
+F-7CB4|Mariana Hernandez de Oliveira||7|3|6.6
+F-7CB3|Pedro Cacciaguerra||7|3|6.6
+F-8CB5|Estela Licursi Marini||8|3|6.6
+F-8CB4|Gustavo Dornella Zavattaro Bastos||8|3|6.6
+F-8CB4|Pedro Jacette Berg||8|3|6.6
+F-8CB2|Rafaela Mamprin Epof||8|3|6.6
+F-9CB3|Carolina Manente Rotella||9|3|6.6
+F-9CB4|Laura Grilo da Silva||9|3|6.6
+F-6CB1|Gabriel Olivotti Lahan Martins||6|3|6.4
+F-6CB1|Olivia Tescarollo Barros||6|3|6.4
+F-6CB4|Valentina Tavares Roseiro||6|3|6.4
+F-7CB3|Benício Milhomens Corrêa||7|3|6.4
+F-7CB4|Betina Bassetto Diniz Junqueira||7|3|6.4
+F-7CB3|Carolina Frantz Schossler||7|3|6.4
+F-7CB2|Helena Del Rio Assad Sallum||7|3|6.4
+F-7CB4|Heloísa Jianelli Solé Vernin||7|3|6.4
+F-7CB4|Isabela Cocetti Bergamo||7|3|6.4
+F-7CB4|Júlio César de Souza Olaia||7|3|6.4
+F-7CB2|Laís Helena Senise Teixeira||7|3|6.4
+F-7CB1|Teodora Luporini Souza Baccarelli||7|3|6.4
+F-7CB4|Theo Fortunato||7|3|6.4
+F-8CB1|Antonio de Paula Leite Nunes||8|3|6.4
+F-8CB2|Isabella Della Togna Bechara||8|3|6.4
+F-8CB3|Lorenzo Cohen Mendes||8|3|6.4
+F-8CI2|Luise Christine Von Below Pflügl||8|3|6.4
+F-8CB2|Théo Fantinati de Camargo||8|3|6.4
+F-9CB3|André Simão Chiaramelli Damasceno||9|3|6.4
+F-9CB4|Melissa Ricci Fogaça||9|3|6.4
+F-6CB6|Alice Malagutti Margadona||6|3|6.2
+F-6CB3|Bianca Toillier Yang||6|3|6.2
+F-6CB4|Eduardo Carminhoto Vallini||6|3|6.2
+F-6CB2|Gabriela Eigenheer Trabulsi||6|3|6.2
+F-6CI1|Gabriela Vasconcellos Cavazzani||6|3|6.2
+F-6CB4|Gustavo Alves Cavalcanti de Arruda||6|3|6.2
+F-6CB2|Leonardo Lourenço Novaes||6|3|6.2
+F-6CB1|Maya Bachiega Nasrallah||6|3|6.2
+F-7CB2|Angelina de Almeida Martinelli||7|3|6.2
+F-7CB3|Daniel Vilela Filipe||7|3|6.2
+F-7CB4|Henrique Stoffel Barbieri||7|3|6.2
+F-7CB1|Isabela D'aprile Guimarães||7|3|6.2
+F-7CI1|Isis Guimarães Menke||7|3|6.2
+F-7CB5|Nathalie Diaz Godines||7|3|6.2
+F-8CB1|Ana Carollina Nikaedo Falsetti||8|3|6.2
+F-8CB4|Anne Gabrielly Yoshida Queiroz||8|3|6.2
+F-8CB1|Beatriz Bolsanello Serette||8|3|6.2
+F-8CB3|Benício Lisboa Rodrigues Bellandi||8|3|6.2
+F-8CB1|Carlos Eduardo Vanzo||8|3|6.2
+F-8CB4|Eduardo Chagas Tilkian||8|3|6.2
+F-8CI2|Guilherme Dambrosio Pavan||8|3|6.2
+F-8CB2|Isabelli Hein Gonzalez||8|3|6.2
+F-8CB1|Luiza Silva Marra||8|3|6.2
+F-8CB1|Vinícius Henrique Dias Rocha||8|3|6.2
+F-9CB3|Manuela Paganelli Rodrigues Lima||9|3|6.2
+F-9CB1|Maria Eduarda Mandato dos Santos Caprioli||9|3|6.2
+F-9CB1|Sophie Carlini Vieira Silva||9|3|6.2
+F-6CB3|Leticia Sarmento Diorio||6|3|6
+F-6CB1|Pietro Fujiki Platinetty||6|3|6
+F-6CB2|Sarah Cohen Mendes||6|3|6
+F-6CB2|Sofia Gianini Supriano||6|3|6
+F-6CI1|Sophia Montin de Melo||6|3|6
+F-7CB4|Elisa Guerreiro Ferrarese||7|3|6
+F-7CB1|Isabella Perez Cicchetto||7|3|6
+F-7CB1|Lilian Guimarães Neres||7|3|6
+F-7CB3|Lucas Lopez Ibe Rodriguez||7|3|6
+F-7CB5|Maria Teresa Rodrigues Maciel da Fonseca||7|3|6
+F-8CB3|Ana Laura Maramarque Andrade da Silva||8|3|6
+F-8CB2|Enzo Malisano Maciel||8|3|6
+F-8CB2|Giovana Otte Nunes||8|3|6
+F-8CB2|Helena Canedo Morandi Gomes||8|3|6
+F-8CB1|Helena Flauzino Gobbo Garcia||8|3|6
+F-8CB5|Mariana Segura Borsoi||8|3|6
+F-8CI2|Rafaella Lopes Corte Mainardi||8|3|6
+F-9CB2|Amanda Sophia Ferreira Barboza||9|3|6
+F-9CB1|Domingo José Nuñez Silva||9|3|6
+F-9CB3|Lara Devidis Paiva||9|3|6
+F-9CB1|Matheus Castanho Opdebeeck||9|3|6
+F-9CB2|Taís Coatti de Oliveira||9|3|6
+F-9CB4|Victoria Machado Yukimitsu||9|3|6
+F-6CB1|Davi Tost Maciel||6|3|5.8
+F-6CB5|Ricco Carlini Vieira Silva||6|3|5.8
+F-6CB3|Sophia Pizzutto Nunes||6|3|5.8
+F-7CB3|Agustin Uribe Baena||7|3|5.8
+F-7CB1|Beatriz Roversi de Oliveira Bueno Brandão||7|3|5.8
+F-7CB3|Clara Gobato||7|3|5.8
+F-7CB3|Felipe Pisciotta Ortiz||7|3|5.8
+F-7CB1|Leonardo Briglia Maio de Aguiar||7|3|5.8
+F-7CB1|Luiz Felipe Reifonas Tavares da Silva||7|3|5.8
+F-7CB3|Rafaella Polacchini Petini||7|3|5.8
+F-8CB4|Ana Luísa Moreira de Lima Pastre||8|3|5.8
+F-8CB3|Arthur Senciani Pugliesi||8|3|5.8
+F-8CB4|João Pedro Pinheiro Becker Ikemori||8|3|5.8
+F-8CB2|Manuela Mari Gumieiro Kanno||8|3|5.8
+F-8CB1|Maria Dias Piovezan||8|3|5.8
+F-9CB4|Maria Fernanda Bonezi Mota Del Bianco||9|3|5.8
+F-9CB1|Paola Leite Keller||9|3|5.8
+F-6CB3|Lara Helena Rocha Santos||6|3|5.6
+F-6CB5|Lucas Corte Lazarine||6|3|5.6
+F-6CB1|Luisa Oliveira Vieira||6|3|5.6
+F-6CB3|Maria Vitória Camejo Miranda||6|3|5.6
+F-6CB4|Matheus Fabiano Veiga||6|3|5.6
+F-6CB5|Raul Pampanini de Campos||6|3|5.6
+F-6CB3|Roberto Scherer Sartori||6|3|5.6
+F-6CB6|Valentina Amaro Sgariboldi||6|3|5.6
+F-7CB1|Giovanna Bosniac Gatti||7|3|5.6
+F-7CB3|Luísa Lédio Nascimento dos Santos||7|3|5.6
+F-7CB2|Miguel Jorge Ajaime||7|3|5.6
+F-8CB5|Guilherme Birocchi Rodrigues||8|3|5.6
+F-8CB1|Rebeca Kalil Macuco||8|3|5.6
+F-9CB3|Juliano Criscione Bezerra||9|3|5.6
+F-9CB1|Luiza Dalphorno de Oliveira||9|3|5.6
+F-9CB2|Patrick Censon Machado Perez||9|3|5.6
+F-6CB6|Beatriz Stefanini Jordão||6|3|5.4
+F-6CB1|Lucas Tonietti Kiwi||6|3|5.4
+F-6CB3|Maria Luiza Mattiazzo Dionisio||6|3|5.4
+F-6CB5|Sarah Fernandes de Genaro||6|3|5.4
+F-7CB4|Arthur Broisler Le Bourlegat||7|3|5.4
+F-7CB4|Mateus Caetano de Almeida Alves Ferreira||7|3|5.4
+F-7CB4|Matheus Rosa Porto Neves||7|3|5.4
+F-7CB5|Miguel Salvatore Ferreira||7|3|5.4
+F-8CB2|Gabriel Oliveira de Marco||8|3|5.4
+F-8CB4|Paulo Lázaro Melo||8|3|5.4
+F-8CB3|Rafaela Bacci Guedes||8|3|5.4
+F-8CI2|Victoria Dreisewerd dos Anjos||8|3|5.4
+F-9CB1|Manuela Bueno Jorge||9|3|5.4
+F-9CB2|Stella Daud Cominatto||9|3|5.4
+F-6CB1|Ana de Tella Liparizi||6|3|5.2
+F-6CB6|João Pedro Farina Siqueira de Sá Carvalho||6|3|5.2
+F-6CB2|Julia Oba Costa||6|3|5.2
+F-6CB5|Lucas Bertolla Rodrigues||6|3|5.2
+F-6CB3|Lucas Nucci Chevrier||6|3|5.2
+F-6CB2|Luísa de Almeida Poppi||6|3|5.2
+F-6CB6|Maria Eduarda Casagrande Polozzi||6|3|5.2
+F-6CB6|Maria Luísa Leoni Cunha||6|3|5.2
+F-6CB3|Miguel Fonseca Morilha||6|3|5.2
+F-7CB4|Beatriz Jensen Dela Torres||7|3|5.2
+F-7CB5|Carolina Dalphorno Manente||7|3|5.2
+F-7CB1|Eduardo Crês Kurlbaum||7|3|5.2
+F-7CB4|Enzo de Oliveira Godoi||7|3|5.2
+F-7CB3|Julia Silva Menezes de Paula||7|3|5.2
+F-7CB2|Luca Marinelli Quim||7|3|5.2
+F-7CB2|Pedro Zaninetti de Queiroz||7|3|5.2
+F-7CB5|Vicente Mutti de Giacomo||7|3|5.2
+F-8CB5|Ana Clara Martins Palmeira||8|3|5.2
+F-8CB2|Felipe Ayres Pozati||8|3|5.2
+F-8CB5|Nicole Wutzke Krebs||8|3|5.2
+F-9CB2|Maria Eduarda Boaventura Melotti||9|3|5.2
+F-9CB1|Marina Torii Kumamoto||9|3|5.2
+F-9CB4|Melina Ferraz Lopes Fernandes||9|3|5.2
+F-9CI2|Tiemi Kariyama Serrano||9|3|5.2
+F-6CB6|Analu Yumi Tokutomi Franco||6|3|5
+F-6CB6|Isabela Sponchiado Moreira||6|3|5
+F-6CB4|Matteo Vieira Midea||6|3|5
+F-7CB2|Bruno de Matos Ferreira||7|3|5
+F-7CB5|Júlia Watanabe Lima||7|3|5
+F-7CB4|Lara Paes Damasceno Oliveira||7|3|5
+F-7CB4|Marcela Beltramelli de Lucca||7|3|5
+F-7CB4|Maria Eugênia Simões Bignotto||7|3|5
+F-7CB2|Théo Mutti de Giacomo||7|3|5
+F-8CB3|Anna Gabriela Lemes de Souza Silva||8|3|5
+F-8CB2|Eduardo Grigoletto Januário||8|3|5
+F-8CB4|Enzo Donnabella Wahba||8|3|5
+F-8CB5|Gustavo Casagrande Polozzi||8|3|5
+F-8CB1|Luisa Rizzo Crivari||8|3|5
+F-8CB4|Manuela Gurgel Rodrigues Castilho||8|3|5
+F-8CI1|Rodrigo Tanque Grigolon||8|3|5
+F-9CB3|Isabela Gonçalves da Cunha Piccolo Silva||9|3|5
+F-9CB3|Maria Clara Rodrigues de Souza||9|3|5
+F-9CB2|Nicolas Vidal Duarte||9|3|5
+F-9CB2|Sofia do Nascimento Seléto||9|3|5
+F-6CB4|Gabriela Eyng Lopes Gama||6|3|4.8
+F-6CB5|Isabella Pisciotta Genovese||6|3|4.8
+F-6CB4|Juliana Toillier Yang||6|3|4.8
+F-6CB5|Leticia Manso Ferraro||6|3|4.8
+F-6CB6|Lívia da Rosa Porto Neves||6|3|4.8
+F-6CB4|Luis Eduardo Melke Prado||6|3|4.8
+F-6CB2|Luiza Kimori Pereira||6|3|4.8
+F-6CI1|Olivia Storfer Corradi||6|3|4.8
+F-7CB3|Caio Raphael Carvalho Fernandes||7|3|4.8
+F-7CB4|Frederico Teixeira Apolinario||7|3|4.8
+F-7CB4|Maria Luísa Rocha Vidotto de Andrade||7|3|4.8
+F-7CB1|Théo Storani Pires de Andrade||7|3|4.8
+F-8CB3|Fernando Dompieri Garcia||8|3|4.8
+F-8CB5|Luiza Saia Molina||8|3|4.8
+F-8CB4|Nicole Pazelli||8|3|4.8
+F-8CB5|Rafael Duarte Moraes||8|3|4.8
+F-9CB1|Lucas Pereira Lima||9|3|4.8
+F-9CB3|Olivia Ferrari Borges Martins||9|3|4.8
+F-6CI1|Arthur Udo Mader||6|3|4.6
+F-6CB6|Bernardo Coelho Marta||6|3|4.6
+F-6CB2|Henrique Moraes Gavinhos da Silva||6|3|4.6
+F-6CB5|Liz Trapp Menna Barreto||6|3|4.6
+F-7CB4|Arthur Usai Passos||7|3|4.6
+F-7CB5|Beatriz Lourenço Franco Pires||7|3|4.6
+F-7CB2|Luís Felipe Rocha Vidotto de Andrade||7|3|4.6
+F-7CB1|Matheus Chiquetto Mayer||7|3|4.6
+F-7CB3|Rafael Chiconi Marques Ramos||7|3|4.6
+F-7CB5|Thor Paixão Lins Barroso||7|3|4.6
+F-7CB1|Vitor Penido Burnier Fadel||7|3|4.6
+F-8CB3|Anna Clara Laronga||8|3|4.6
+F-8CB1|Felipe Sturari de Andrade||8|3|4.6
+F-8CB5|Luísa Chuffi Soares||8|3|4.6
+F-8CB5|Maria Clara Ruza||8|3|4.6
+F-8CB5|Mariana Venosa Ferraz Ribeiro||8|3|4.6
+F-9CB1|Leonardo Serafim Solimeo||9|3|4.6
+F-9CB3|Lorena Hadassa Martins Padial||9|3|4.6
+F-9CB4|Marina Boscatto de Tella||9|3|4.6
+F-6CI1|Isadora Yuki Nonaka Vieira||6|3|4.4
+F-6CB2|Leonardo Grawingholt de Almeida||6|3|4.4
+F-6CB4|Melissa Jordão Genovese||6|3|4.4
+F-7CB5|Daniela Longuini Romero||7|3|4.4
+F-7CI1|Gabriel Kazu Nonaka Vieira||7|3|4.4
+F-7CB3|Helena Ciconello de Colle||7|3|4.4
+F-7CB3|Laura Maria de Freitas Madeira||7|3|4.4
+F-7CB1|Maria Laura de Almeida Junqueira Farah||7|3|4.4
+F-8CB5|Luiza Miotti Pagani||8|3|4.4
+F-8CB3|Murilo Reimberg Torres||8|3|4.4
+F-9CB2|Maria Clara Rodrigues Maciel da Fonseca||9|3|4.4
+F-6CB3|Felipe de Souza Lima||6|3|4.2
+F-6CB2|Filippe Aidar Brito||6|3|4.2
+F-6CB3|João Emanuel Manhães Ito||6|3|4.2
+F-6CB2|Joaquim Santos Gonçalves||6|3|4.2
+F-6CB5|Lucas Kalil Macuco||6|3|4.2
+F-6CB6|Tainá Carvalho Benites||6|3|4.2
+F-7CB5|Helena Aguilar Noronha Gustavo||7|3|4.2
+F-7CB3|Manuela Galloni Pachioni||7|3|4.2
+F-8CB4|Aline Rodrigues Donato||8|3|4.2
+F-8CB4|Helena Klein Tessler||8|3|4.2
+F-8CB4|Laura Stoppa Fonseca de Morais||8|3|4.2
+F-8CB2|Lorenzo Coutinho Quartarolli||8|3|4.2
+F-8CB5|Miguel Bierrenbach de Castro||8|3|4.2
+F-8CB5|Nicolas Pierro de Almeida Pedrozo||8|3|4.2
+F-8CB4|Pedro Favari Bichir||8|3|4.2
+F-8CB5|Rafael Romaguera Machado||8|3|4.2
+F-8CB1|Rebeca Goyos||8|3|4.2
+F-8CI1|Stella Martinelli Alegre||8|3|4.2
+F-9CB4|Arthur Stefani Palomo||9|3|4.2
+F-9CB4|Guilherme Baldin Pinheiro Alves||9|3|4.2
+F-9CB1|Lucas Körber||9|3|4.2
+F-9CB3|Marco Torres Lira||9|3|4.2
+F-9CB3|Maria Luíza Prado Trindade||9|3|4.2
+F-9CB1|Olívia Almeida de Giovanni||9|3|4.2
+F-6CB5|Estela Ferreira Didoné||6|3|4
+F-6CB1|Felipe Waki de Borba||6|3|4
+F-6CB5|Isabela Pessoa Ladeira Pioker||6|3|4
+F-6CB4|Laura Siniscalchi||6|3|4
+F-6CB2|Maitê Rodrigues Liboni||6|3|4
+F-6CB6|Maria Eduarda Hergert Pereira Werner||6|3|4
+F-6CB6|Maria Luiza Martini Pimenta||6|3|4
+F-6CB1|Matteo Agostinho Baialuna||6|3|4
+F-7CB4|Estella Caroline Michelon Sampaio||7|3|4
+F-7CB1|Helena Ferreira Didoné||7|3|4
+F-7CB2|Rafael Ferrari Grecco||7|3|4
+F-8CB5|Rafaella Holtmann Lima Agiz||8|3|4
+F-9CB4|Luiza Penido Burnier Fadel||9|3|4
+F-6CB2|Audrey Romualdo Morise||6|3|3.8
+F-6CB5|Leonardo Guimarães Bruzza||6|3|3.8
+F-6CB5|Miya Kamizono Grieco||6|3|3.8
+F-6CB1|Pedro Cuchi Jocionis||6|3|3.8
+F-7CB2|Julia Steck Irie||7|3|3.8
+F-7CB5|Letícia Buchalla Ferreira de Carvalho||7|3|3.8
+F-8CB1|Benjamin de La Rue Beckedorf||8|3|3.8
+F-8CB1|Isabella Araújo Sardinha||8|3|3.8
+F-8CB5|Letícia Eyng Lopes Gama||8|3|3.8
+F-8CI1|Micaela Duarte Nunes dos Santos||8|3|3.8
+F-8CB1|Paola Chinchio Velloso||8|3|3.8
+F-6CB1|Mariana Alves Cayres Rodrigues||6|3|3.6
+F-7CB3|Antônio Martins Mendes||7|3|3.6
+F-7CB4|Clara Rossini Czurlinovics Lima||7|3|3.6
+F-7CB1|Rafael Bertolini Trazzi||7|3|3.6
+F-8CB1|Antonella Costa Pasquetto||8|3|3.6
+F-8CB3|Henrique Benvegnú Martinhão||8|3|3.6
+F-8CB2|João Guilherme Maia do Amaral||8|3|3.6
+F-8CB3|João Otávio Bertolucci de Oliveira||8|3|3.6
+F-8CB4|Pedro Kalil Wogel||8|3|3.6
+F-8CB5|Rafael Campos Trabulsi||8|3|3.6
+F-9CB4|Davi Locatelli||9|3|3.6
+F-9CB1|Guilherme Girotto Franco||9|3|3.6
+F-9CB2|João Velasques Cova||9|3|3.6
+F-6CB2|Anthony Luglio de Camargo||6|3|3.4
+F-6CB5|Arthur de Andrade Datovo||6|3|3.4
+F-6CB2|Heloisa Levy Gouveia||6|3|3.4
+F-6CB3|Isabella Stefanini Jordão||6|3|3.4
+F-6CB5|Maria Fernanda Paganini Alves da Silva||6|3|3.4
+F-7CB1|Francisco Ignacio Nuñez Silva||7|3|3.4
+F-7CB1|Giulia Pereira Lima||7|3|3.4
+F-8CB5|Caio Coatti de Oliveira||8|3|3.4
+F-8CB1|Felipe Vilela Vedoato||8|3|3.4
+F-8CB2|Luciano Lescano de Almeida||8|3|3.4
+F-8CB5|Miguel Pimenta Meneghete||8|3|3.4
+F-9CB2|Ana Laura Bacaglini Zambon||9|3|3.4
+F-9CB2|Felipe Campos Trabulsi||9|3|3.4
+F-6CB6|Amanda Dias Mayer||6|3|3.2
+F-6CB6|Beatriz Moretti Queiroz||6|3|3.2
+F-6CB2|Felipe Gianetti Mourão||6|3|3.2
+F-6CB4|Guilherme Tavolazzi Trajano||6|3|3.2
+F-6CB1|Liz Barreto Boggiani||6|3|3.2
+F-6CB1|Nicole Gomes Robadeli||6|3|3.2
+F-6CB4|Sofia Lacerda Ribeiro||6|3|3.2
+F-6CB6|Theo Honma||6|3|3.2
+F-7CB1|Maitê Cardoso de Almeida Benedetti||7|3|3.2
+F-7CB3|Matheus Barão Weitzel||7|3|3.2
+F-7CB2|Melissa Riedi Nunes||7|3|3.2
+F-9CI2|Maria Carolina de Arruda||9|3|3.2
+F-9CB2|Matheus Belchior Gonçalo||9|3|3.2
+F-9CB3|Vitor Andrade Aranha de Camargo||9|3|3.2
+F-6CB5|Alice de Lima Ramos||6|3|3
+F-6CB4|Eduardo José Ferres Zakia||6|3|3
+F-6CB6|Felipe Teixeira Rodrigues||6|3|3
+F-6CB3|Jorge Razaboni Bilton||6|3|3
+F-6CB1|Maria Antônia Benetton Verucci||6|3|3
+F-6CB4|Maria Fernanda Nivoloni Latorre||6|3|3
+F-6CB4|Marina Kazedani Braz||6|3|3
+F-6CB6|Rafaela Cima Bizatto||6|3|3
+F-6CB4|Valentina Barbosa Prado de Oliveira||6|3|3
+F-7CB3|João Victor Bacci Guedes||7|3|3
+F-7CB2|Nicholas Savioli Delben||7|3|3
+F-8CB4|Júlia Zechin Cunha||8|3|3
+F-8CB5|Raul Rigacci de Alencar Machado||8|3|3
+F-8CB1|Theo Torres Lira||8|3|3
+F-9CB4|Alexandre Fernandez Zanchetta||9|3|3
+F-6CB1|Giovana Bello Caccia Gouveia||6|3|2.8
+F-6CB4|Livia Preto Bondezan||6|3|2.8
+F-6CB1|Maria Luiza Guimarães Viegas de Carvalho||6|3|2.8
+F-6CB2|Nicole de Almeida Jesus||6|3|2.8
+F-7CB5|Ana Beatriz Diniz Junqueira Bastos||7|3|2.8
+F-7CB3|Giovanna de Andrade Datovo||7|3|2.8
+F-7CB5|Luiza Terra Hildebrand||7|3|2.8
+F-7CB3|Pedro Rodrigues Geraldo||7|3|2.8
+F-8CB1|Diego de Moura Abbruzzese||8|3|2.8
+F-8CB3|Giulia Chagas Morbeck||8|3|2.8
+F-8CB2|Lorena Miguel Chagas||8|3|2.8
+F-9CB3|Pedro Puel Correia Guilhon Figueira||9|3|2.8
+F-6CB2|Lara Soldera||6|3|2.6
+F-6CB3|Luiza Incao Joventino||6|3|2.6
+F-6CB5|Pedro Rodrigues Pozzer||6|3|2.6
+F-7CB3|Emanuelle Gattera||7|3|2.6
+F-7CB4|Enrico Pimenta Perseghetti||7|3|2.6
+F-7CB5|Gustavo Sanchez de Carvalho||7|3|2.6
+F-7CB2|Lavínia Oliveira||7|3|2.6
+F-8CB3|Pietro Campos Puglia||8|3|2.6
+F-9CB4|Arthur Hitoshi de Paula Sanada||9|3|2.6
+F-6CB6|Antonio Gabriel da Silva Neto||6|3|2.4
+F-6CB3|Carolina Basilio Carvalho||6|3|2.4
+F-8CB3|Guilherme Frata Nogueira||8|3|2.4
+F-6CB4|João Barbosa Gianfrancesco||6|3|2.2
+F-6CI1|Larissa Jover Knoch||6|3|2.2
+F-6CB3|Matheus Tonon Polak||6|3|2.2
+F-6CB4|Mirela Trindade Lomeu||6|3|2.2
+F-7CB5|Chiara Oliveira Pallone||7|3|2.2
+F-8CB4|Gabriel Gomes Machado||8|3|2.2
+F-8CB3|Maria Helena Diniz Junqueira Bastos||8|3|2.2
+F-8CB1|Paolla Antunes dos Anjos||8|3|2.2
+F-9CB3|Eduardo Barbieri Capp||9|3|2.2
+F-9CB1|João Marcos Gebram Mazzali||9|3|2.2
+F-6CB4|Manuela Puel Correia Guilhon Figueira||6|3|2
+F-6CI1|Maria Clara Oliveira Giraldi||6|3|1.8
+F-6CB5|Melissa Chaves Siqueira||6|3|1.8
+F-7CB5|Julia Dias Lopes||7|3|1.8
+F-7CB1|Pedro Bassi Armani||7|3|1.8
+F-8CB5|Davi Fernando de Souza||8|3|1.8
+F-8CB2|Mariana Soares de Lima||8|3|1.8
+F-9CB3|Laura Rovesta Said Jorge||9|3|1.8
+F-6CB2|Esther Fátima Dantas Dannegger||6|3|1.6
+F-6CB6|Pedro Henrique Barroero||6|3|1.6
+F-7CB2|Lara Furtado Mendonça de Barros||7|3|1.6
+F-8CB1|André Lemos Couto||8|3|1.6
+F-9CB4|Fernando Rodrigues Breda Buranello||9|3|1.6
+F-9CB1|Gustavo Tonon Polak||9|3|1.6
+F-9CB4|Henrique Fávaro Saghié||9|3|1.6
+F-6CB3|Isadora Pedroso de Lima||6|3|1.4
+F-6CB6|Manuela de Mello Lima||6|3|1.4
+F-7CB1|Maria Luiza Caseiro Lago||7|3|1.4
+F-8CB1|João Henrique Martin Filho||8|3|1.4
+F-6CB5|Ana Beatriz Ishikawa de Souza||6|3|1.2
+F-7CB5|Murilo Pimenta Meneghete||7|3|1.2
+F-8CB5|Gabriela Franceschini Olivo Cardoso de Menezes||8|3|1.2
+F-8CB3|Lucas Florence Ricatto Aguiar||8|3|1.2
+F-9CB3|Maria Eduarda Franco do Amaral Pazinatto||9|3|1
+F-6CB2|Ana Clara Tavares Avanci||6|3|0.8
+F-6CB4|Giovanni de Faria Panobianco||6|3|0.8
+F-6CB1|Manoela Bianco Duarte||6|3|0.8
+F-6CB1|Caio Montin Reinales||6|3|0.4
+F-9CB1|Henrique Bianco de Azevedo||9|3|0.4
+F-7CB5|Beatriz Moraes Lucas||7|3|0
+F-8CB5|Guilherme Eigenheer Trabulsi||8|3|0
+M-3CB3|Felipe Sampaio Barros Pacheco de Aguirre|Prata|3|4|8.8
+M-2CB1|Pedro Mesquita Sampaio Gigante|Prata|2|4|8.6
+M-2CB2|Rafaella Menossi Soares|Prata|2|4|8.6
+M-3CB3|João Villaboim Pontes Gianelli|Prata|3|4|8.6
+M-3CI1|Laura Benvenu Pereira|Prata|3|4|8.6
+M-3CB3|Mustapha Ahmad Zoghbi|Prata|3|4|8.6
+M-1CB2|Antônio Zanon Barbosa|Prata|1|4|8.4
+M-1CB1|João Oliveira Carillo de Faria|Prata|1|4|8.4
+M-1CB2|Carlos Giovanni Scoz Monti||1|4|7.6
+M-2CB2|Julio Emanoel Teles Galli||2|4|7.6
+M-3CB3|Rafael Colacioppo Peres||3|4|7.6
+M-3CB4|Gabriela Silva de Jesus Artifon||3|4|7.2
+M-2CB4|João Paulo Fernandes Furtado||2|4|7
+M-1CB4|Gustavo Henrique Girotto Ricci||1|4|6.6
+M-1CB1|Tiffany Krebs||1|4|6.6
+M-2CB4|Davi Mitidieri Bonaldo||2|4|6.6
+M-2CB4|Giovana Patu Hon||2|4|6.6
+M-3CB3|Affonso Alves Cavalcanti de Arruda||3|4|6.6
+M-1CI1|Arthur Pansani Hellmeister||1|4|6.2
+M-3CB3|João Julio Chagas||3|4|6.2
+M-1CB4|Matteo Del Popolo Lampuri||1|4|5.8
+M-1CB2|Rafaela Longuini Romero||1|4|5.8
+M-1CB3|Manoela Alves Cavalcanti de Arruda||1|4|5.6
+M-2CB4|Mariana Prado Ventura Ribeiro||2|4|5.6
+M-3CB4|Pedro Henrique Lourenço Novaes||3|4|5.6
+M-1CB2|André Gonçalves Sforsin||1|4|5.4
+M-3CB3|Luiz Felipe Ferreira Cruz||3|4|5.4
+M-3CB3|Augusto Vila Torres Camposilvan||3|4|5.2
+M-3CB1|Carolina Ayumi de Paula Sanada||3|4|5.2
+M-2CB3|Arielle de Carvalho Schneider||2|4|4.8
+M-3CB3|Marcelo de Macedo Assayag||3|4|4.8
+M-2CB5|Bruno Esteves de Freitas||2|4|4.6
+M-2CB4|Sophia Ianello Barbosa||2|4|4.6
+M-1CB4|Ana Laura Nogueira Gonçalves de Souza||1|4|4.4
+M-2CB1|Guido Serafim Giamminola||2|4|4.2
+M-1CB2|Safiye Belkiz Hüner||1|4|4
+M-2CB2|Gustavo Galdino Leite||2|4|4
+M-1CB5|Manuela Mulari Nichel||1|4|3.8
+M-2CB2|Guilherme Grazzi da Silva||2|4|3.6
+M-3CB3|Sophia Leite Oliveira||3|4|3.6
+M-2CB4|Lara Romero Campos Costa||2|4|3.4
+M-1CB2|Lucas Eceiza Espíndola||1|4|3.2
+M-1CB5|Luca Campos Puglia||1|4|3
+M-1CB4|Caio Furtado Rangel Borges||1|4|2.8
+M-2CB3|Alice Rocha de Camargo||2|4|2.8
+M-2CB4|Guilhermina Gomes Gabriel da Silva||2|4|2.8
+M-1CB4|Enrico Casagrande Delben||1|4|2.6
+M-1CB1|Lívia de Sotti Rocha||1|4|2.4
+M-3CB4|Valentina Secco Rossetto||3|4|2.4`;
+
+/* ================= LÓGICA ================= */
+const DADOS = RAW.trim().split("\n").map(l=>{
+  const [turma,nome,medalha,serie,nivel,nota] = l.split("|");
+  return { turma:turma.trim(), nome:nome.trim(), medalha:(medalha||"").trim(), serie:+serie, nivel:+nivel, nota:+nota };
+});
+
+const $ = id => document.getElementById(id);
+const inpNome=$("f-nome"), selTurma=$("f-turma"), selMedalha=$("f-medalha"),
+      selSerie=$("f-serie"), selNivel=$("f-nivel"), inpMin=$("f-min"), inpMax=$("f-max"),
+      tbody=$("tbody"), contador=$("contador"), pagEl=$("paginacao");
+
+const PAGE=25, RANK={Ouro:4,Prata:3,Bronze:2,"":1};
+let sort={key:"nota",dir:-1}, page=1, cache=[];
+
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const esc  = s => s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt  = n => n.toFixed(1).replace(".",",");
+
+/* Preencher selects de turma, série e nível a partir dos dados */
+function popular(){
+  const turmas=[...new Set(DADOS.map(d=>d.turma))].sort((a,b)=>a.localeCompare(b,"pt-BR",{numeric:true}));
+  turmas.forEach(t=>selTurma.insertAdjacentHTML("beforeend",`<option>${esc(t)}</option>`));
+  [...new Set(DADOS.map(d=>d.serie))].sort((a,b)=>a-b).forEach(s=>selSerie.insertAdjacentHTML("beforeend",`<option value="${s}">${s}ª</option>`));
+  [...new Set(DADOS.map(d=>d.nivel))].sort((a,b)=>a-b).forEach(n=>selNivel.insertAdjacentHTML("beforeend",`<option value="${n}">Nível ${n}</option>`));
+}
+
+function filtrar(){
+  const termos = norm(inpNome.value.trim()).split(/\s+/).filter(Boolean);
+  const turma=selTurma.value, med=selMedalha.value, serie=selSerie.value, nivel=selNivel.value;
+  const min=parseFloat(inpMin.value), max=parseFloat(inpMax.value);
+  return DADOS.filter(d=>{
+    if(termos.length && !termos.every(t=>norm(d.nome).includes(t))) return false;
+    if(turma && d.turma!==turma) return false;
+    if(med){ if(med==="none"){ if(d.medalha) return false; } else if(d.medalha!==med) return false; }
+    if(serie && d.serie!==+serie) return false;
+    if(nivel && d.nivel!==+nivel) return false;
+    if(!isNaN(min) && d.nota<min) return false;
+    if(!isNaN(max) && d.nota>max) return false;
+    return true;
+  });
+}
+
+function comparar(a,b){
+  let va=a[sort.key], vb=b[sort.key];
+  if(sort.key==="medalha"){ va=RANK[va]||0; vb=RANK[vb]||0; }
+  if(typeof va==="string") return va.localeCompare(vb,"pt-BR",{numeric:true})*sort.dir;
+  return (va-vb)*sort.dir;
+}
+
+function destacar(nome){
+  const termo=norm(inpNome.value.trim());
+  if(!termo || /\s/.test(termo)) return esc(nome);
+  const idx=norm(nome).indexOf(termo);
+  if(idx<0) return esc(nome);
+  return esc(nome.slice(0,idx))+"<mark>"+esc(nome.slice(idx,idx+termo.length))+"</mark>"+esc(nome.slice(idx+termo.length));
+}
+
+function badge(m){
+  if(m==="Ouro")   return '<span class="badge ouro">🥇 Ouro</span>';
+  if(m==="Prata")  return '<span class="badge prata">🥈 Prata</span>';
+  if(m==="Bronze") return '<span class="badge bronze">🥉 Bronze</span>';
+  return '<span class="sem-medalha">—</span>';
+}
+
+function atualizar(){
+  cache=filtrar(); cache.sort(comparar);
+  // estatísticas
+  const medalhas=cache.filter(d=>d.medalha).length;
+  const ouros=cache.filter(d=>d.medalha==="Ouro").length;
+  const media=cache.length? cache.reduce((s,d)=>s+d.nota,0)/cache.length : null;
+  $("st-alunos").textContent=cache.length;
+  $("st-medalhas").textContent=medalhas;
+  $("st-ouro").textContent=ouros;
+  $("st-media").textContent= media===null?"—":fmt(media);
+  // paginação
+  const totalPg=Math.max(1,Math.ceil(cache.length/PAGE));
+  if(page>totalPg) page=totalPg;
+  const ini=(page-1)*PAGE, fatia=cache.slice(ini,ini+PAGE);
+  // tabela
+  if(!fatia.length){
+    tbody.innerHTML='<tr class="vazio"><td colspan="6">🔍 Nenhum resultado encontrado para os filtros selecionados.</td></tr>';
+  }else{
+    tbody.innerHTML=fatia.map(d=>`<tr>
+      <td><span class="chip-turma">${esc(d.turma)}</span></td>
+      <td>${destacar(d.nome)}</td>
+      <td>${badge(d.medalha)}</td>
+      <td>${d.serie}ª</td>
+      <td>${d.nivel}</td>
+      <td class="nota ${d.nota>=9?"nota-top":""}">${fmt(d.nota)}</td>
+    </tr>`).join("");
+  }
+  contador.innerHTML = cache.length
+    ? `<b>${cache.length}</b> resultado(s) &nbsp;•&nbsp; exibindo <b>${ini+1}–${ini+fata.length}</b>`
+    : `<b>0</b> resultado(s)`;
+  renderPaginacao(totalPg);
+  atualizarSetas();
+}
+
+function renderPaginacao(totalPg){
+  pagEl.innerHTML="";
+  if(cache.length<=PAGE || totalPg<2) return;
+  const mk=(label,pg,disabled=false,ativa=false)=>{
+    const b=document.createElement("button");
+    b.className="pg-btn"+(ativa?" ativa":""); b.textContent=label; b.disabled=disabled;
+    b.onclick=()=>{page=pg; atualizar(); window.scrollTo({top:0,behavior:"smooth"});};
+    return b;
+  };
+  pagEl.appendChild(mk("‹",page-1,page===1));
+  const set=new Set([1,totalPg,page-1,page,page+1]);
+  const pgs=[...set].filter(p=>p>=1&&p<=totalPg).sort((a,b)=>a-b);
+  let prev=0;
+  for(const p of pgs){
+    if(p-prev>1){ const s=document.createElement("span"); s.className="pg-ret"; s.textContent="…"; pagEl.appendChild(s); }
+    pagEl.appendChild(mk(p,p,false,p===page)); prev=p;
+  }
+  pagEl.appendChild(mk("›",page+1,page===totalPg));
+}
+
+function atualizarSetas(){
+  document.querySelectorAll("th[data-key]").forEach(th=>{
+    const k=th.dataset.key, seta=th.querySelector(".seta");
+    if(k===sort.key){
+      seta.textContent=sort.dir===1?"▲":"▼";
+      th.classList.add("ativo");
+      th.setAttribute("aria-sort",sort.dir===1?"ascending":"descending");
+    }else{ seta.textContent=""; th.classList.remove("ativo"); th.removeAttribute("aria-sort"); }
+  });
+}
+
+/* Eventos */
+document.querySelectorAll("th[data-key]").forEach(th=>{
+  th.addEventListener("click",()=>{
+    const k=th.dataset.key;
+    if(sort.key===k) sort.dir*=-1;
+    else { sort.key=k; sort.dir=(k==="nome"||k==="turma")?1:-1; }
+    atualizar();
+  });
+});
+
+let debounce;
+inpNome.addEventListener("input",()=>{clearTimeout(debounce);debounce=setTimeout(()=>{page=1;atualizar();},150);});
+[selTurma,selMedalha,selSerie,selNivel,inpMin,inpMax].forEach(el=>
+  el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{page=1;atualizar();}));
+
+$("btn-limpar").addEventListener("click",()=>{
+  inpNome.value=selTurma.value=selMedalha.value=selSerie.value=selNivel.value=inpMin.value=inpMax.value="";
+  page=1; atualizar(); inpNome.focus();
+});
+
+$("btn-csv").addEventListener("click",()=>{
+  if(!cache.length){ alert("Não há dados para exportar com os filtros atuais."); return; }
+  const linhas=["Turma;Nome;Medalha;Série;Nível;Nota Final"];
+  cache.forEach(d=>linhas.push([d.turma,d.nome,d.medalha||"Sem premiação",d.serie,d.nivel,fmt(d.nota)].join(";")));
+  const blob=new Blob(["\ufeff"+linhas.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="resultados_sala_oba_filtrado.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* Inicialização */
+popular();
+atualizar();
+$("rodape").textContent=`Fonte: Base Sala OBA • ${DADOS.length} registros • Feito em HTML + CSS + JS`;
+</script>
+</body>
+</html>
